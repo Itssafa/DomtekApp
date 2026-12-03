@@ -789,7 +789,7 @@ Facturation des charges (eau, électricité, gaz, loyer) aux clients, avec optio
 - **Paiement en ligne via Stripe** :
   - Génération d'un `payment_token` unique
   - Lien de paiement public `/api/pay/{token}`
-  - Création de session Stripe Checkout
+  - Création de session Stripe Checkout. Les factures sont en DT ; le compte Stripe n'acceptant pas le TND, le montant est converti au taux `STRIPE_TAUX_TND` (1 EUR = X DT) et le libellé affiche le montant en DT et le taux (A49)
   - Webhook Stripe pour confirmation automatique → statut `payee`
 - **Marquer comme payée** manuellement
 - **Génération PDF** de la facture

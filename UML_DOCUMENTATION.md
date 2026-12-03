@@ -127,7 +127,7 @@ Si l'adresse saisie par l'agence correspond à un compte déjà existant (cas UC
 | UC38 | Supprimer une facture | Organisation | Suppression |
 | UC39 | Marquer payée | Organisation | Changer statut → payée |
 | UC40 | Télécharger la facture PDF | Organisation, Employé | Génération PDF |
-| UC41 | Payer une facture en ligne | Client | Via lien tokenisé → Stripe |
+| UC41 | Payer une facture en ligne | Client | Via lien tokenisé → Stripe. Montant en DT converti dans la devise Stripe au taux `STRIPE_TAUX_TND` (A49) |
 
 **Cycle de vie facture :** `en_attente → payée / en_retard`
 

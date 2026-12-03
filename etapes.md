@@ -969,13 +969,13 @@ Annonce::where('statut', Annonce::STATUT_PLANIFIEE)
 - [x] Fiche prospect : raison affichée sous chaque bien ; message clair si l'IA est indisponible (503)
 - [x] Vérifié avec 4 profils : cabinet → médecin (90), ferme → agriculteur (90), S+3 → Mme avec enfants (90), studio → étudiante (92)
 
-### A49 — Cohérence prospect / client, fin de location obligatoire
+### A49 — Cohérence prospect / client, fin de location obligatoire, paiement des factures en DT ✅ TERMINÉ
 
 - [x] Prospect : mêmes champs et obligations que le client — e-mail obligatoire, date et lieu de délivrance obligatoires (la création les acceptait vides alors que la modification les exigeait), contact d'urgence exposé (les colonnes existaient déjà dans `prospects`, ancienne table `clients` renommée, mais n'étaient ni validées ni affichées)
 - [x] Formulaires « Nouveau prospect » et « Nouveau client » : trois premières étapes identiques, `CIN` présélectionné dans les deux ; fiche prospect : contact d'urgence en lecture et en modification
 - [x] Conversion prospect → client : `cin_delivree_a` et le contact d'urgence n'étaient pas recopiés
 - [x] Location : date de fin obligatoire et postérieure au début, comme pour un contrat de location (serveur et formulaires de création et de modification)
-- [ ] Paiement en DT : le compte Stripe refuse la devise `tnd` (« Invalid currency »). Le calcul du montant gère déjà les devises à 3 décimales (millimes arrondis à la dizaine) ; choix de la solution en attente
+- [x] Paiement : une facture de 300 DT était encaissée 300 € (montant envoyé tel quel en EUR). Le compte Stripe refusant la devise `tnd` (« Invalid currency »), le montant en DT est converti au taux `STRIPE_TAUX_TND` (1 EUR = 3,4 DT par défaut) : 300 DT → 88,24 €. Le libellé Stripe affiche le montant en DT et le taux appliqué. Avec `STRIPE_CURRENCY=tnd` (compte qui l'accepterait), aucun taux n'est appliqué et le montant part en millimes arrondis à la dizaine
 
 ---
 

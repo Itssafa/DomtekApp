@@ -42,8 +42,25 @@ class PaiementController extends Controller
 
         $typeLabel = self::$typeLabels[$facture->type] ?? ucfirst($facture->type);
         $ref       = $facture->reference ?? 'N°' . $facture->id;
-        $currency   = strtolower(config('services.stripe.currency', 'eur'));
-        $unitAmount = self::montantStripe((float) $facture->montant, $currency);
+        $currency  = strtolower(config('services.stripe.currency', 'eur'));
+        $montantDt = (float) $facture->montant;
+        $affichage = number_format($montantDt, 3, ',', ' ') . ' DT';
+
+        // Les factures sont en dinars. Le compte Stripe n'accepte pas le TND :
+        // tant qu'il encaisse dans une autre devise, le montant est converti
+        // au taux STRIPE_TAUX_TND (dinars pour une unité de la devise). Sans
+        // cette conversion, une facture de 300 DT était encaissée 300 €.
+        if ($currency === 'tnd') {
+            $montantStripe = $montantDt;
+            $description   = $facture->organisation->nom;
+        } else {
+            $taux          = (float) config('services.stripe.taux_tnd', 3.4);
+            $montantStripe = $montantDt / $taux;
+            $description   = $facture->organisation->nom . " — Montant de la facture : {$affichage}, réglé en "
+                . strtoupper($currency) . ' au taux de 1 ' . strtoupper($currency) . ' = '
+                . number_format($taux, 3, ',', ' ') . ' DT';
+        }
+        $unitAmount = self::montantStripe($montantStripe, $currency);
 
         $session = StripeSession::create([
             'payment_method_types' => ['card'],
@@ -51,8 +68,8 @@ class PaiementController extends Controller
                 'price_data' => [
                     'currency'     => $currency,
                     'product_data' => [
-                        'name'        => "Facture {$typeLabel} — {$ref}",
-                        'description' => $facture->organisation->nom,
+                        'name'        => "Facture {$typeLabel} — {$ref} — {$affichage}",
+                        'description' => $description,
                     ],
                     'unit_amount' => $unitAmount,
                 ],

@@ -46,6 +46,8 @@ return [
         'secret'         => env('STRIPE_SECRET'),
         'webhook_secret' => env('STRIPE_WEBHOOK_SECRET'),
         'currency'       => env('STRIPE_CURRENCY', 'eur'),
+        // Dinars pour une unité de la devise Stripe (les factures sont en DT).
+        'taux_tnd'       => (float) env('STRIPE_TAUX_TND', 3.4),
     ],
 
     'frontend' => [
