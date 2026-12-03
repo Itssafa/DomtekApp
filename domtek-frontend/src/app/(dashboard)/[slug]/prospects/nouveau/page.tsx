@@ -8,7 +8,7 @@ import { orgPath } from '@/lib/org-path';
 import { Bien, BesoinProspect } from '@/types';
 import { AxiosError } from 'axios';
 import StepForm, { FormStep } from '@/components/StepForm';
-import { isValidEmail, isValidPhone, isValidCinOrPasseport, isValidCityOrPlace, filtreTelephone, borneDate } from '@/lib/validation';
+import { isValidEmail, isValidPhone, isValidCin, isValidCinOrPasseport, isValidCityOrPlace, filtreTelephone, borneDate } from '@/lib/validation';
 import { Champ } from '@/components/Champ';
 
 const BESOINS_LABELS: Record<BesoinProspect, string> = {
@@ -54,6 +54,7 @@ export default function NouveauProspectPage() {
     telephone: '', email: '', ville: '',
     date_naissance: '', lieu_naissance: '',
     type_piece: 'CIN', cin: '', cin_delivree_le: '', cin_delivree_a: '',
+    urgence_nom: '', urgence_telephone: '', urgence_relation: '',
     notes: '',
     source_connaissance: '', source_connaissance_detail: '',
     profession: '', profession_detail: '', revenus_mensuels: '',
@@ -133,6 +134,9 @@ export default function NouveauProspectPage() {
 
   const selectCls = 'w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-violet-500';
 
+  // Les trois premières étapes reprennent à l'identique celles du formulaire
+  // « Nouveau client » (A49) : mêmes champs, mêmes obligations. Un prospect
+  // converti devient un client complet, e-mail compris.
   const steps: FormStep[] = [
     {
       title: 'Identité & Contact',
@@ -141,7 +145,8 @@ export default function NouveauProspectPage() {
         if (!form.prenom.trim())    return 'Le prénom est obligatoire.';
         if (!form.telephone.trim()) return 'Le téléphone est obligatoire.';
         if (!isValidPhone(form.telephone)) return 'Le numéro de téléphone doit contenir exactement 8 chiffres.';
-        if (form.email.trim() && !isValidEmail(form.email)) return "L'adresse e-mail est invalide.";
+        if (!form.email.trim()) return "L'adresse e-mail est obligatoire : elle servira d'identifiant à l'espace client.";
+        if (!isValidEmail(form.email)) return "L'adresse e-mail est invalide.";
         if (form.lieu_naissance.trim() && !isValidCityOrPlace(form.lieu_naissance)) return 'Le lieu de naissance est invalide.';
         return null;
       },
@@ -162,7 +167,7 @@ export default function NouveauProspectPage() {
           </div>
           <div className="grid grid-cols-3 gap-4">
             {inp('N° Téléphone', 'telephone', 'tel', '22123456', true)}
-            {inp('Email', 'email', 'email', 'ahmed@email.com')}
+            {inp('Email', 'email', 'email', 'ahmed@email.com', true)}
             {inp('Ville', 'ville', 'text', 'Tunis')}
           </div>
           <div className="grid grid-cols-2 gap-4">
@@ -176,26 +181,11 @@ export default function NouveauProspectPage() {
       title: "Document d'identité",
       validate: () => {
         if (!form.cin.trim()) return 'Le numéro de pièce est obligatoire.';
-        // 1. Si une CIN est saisie, on vérifie qu'elle contient exactement 8 chiffres
-        if (form.type_piece === 'CIN' && form.cin.trim()) {
-          const cinRegex = /^\d{8}$/;
-          if (!cinRegex.test(form.cin.trim())) {
-            return 'Le numéro de CIN doit être composé de 8 chiffres.';
-          }
-        }
-
-        // 1bis. Si passeport et un numéro est saisi, on vérifie qu'il ne contient que des chiffres
-        if (form.type_piece === 'Passeport' && form.cin.trim() && !isValidCinOrPasseport(form.cin)) {
-          return 'Le numéro de passeport ne doit contenir que des chiffres.';
-        }
-
-        // 2. Vérification des informations de délivrance si la pièce est renseignée
-        if (form.cin.trim() && (!form.cin_delivree_le || !form.cin_delivree_a.trim())) {
-          return 'Veuillez compléter la date et le lieu de délivrance de la pièce.';
-        }
-        if (form.cin_delivree_a.trim() && !isValidCityOrPlace(form.cin_delivree_a)) {
-          return 'La ville de délivrance est invalide.';
-        }
+        if (form.type_piece === 'CIN' && !isValidCin(form.cin)) return 'Le numéro CIN doit contenir exactement 8 chiffres.';
+        if (form.type_piece !== 'CIN' && !isValidCinOrPasseport(form.cin)) return 'Le numéro de pièce ne doit contenir que des chiffres.';
+        if (!form.cin_delivree_le) return 'La date de délivrance de la pièce est obligatoire.';
+        if (!form.cin_delivree_a.trim()) return 'Le lieu de délivrance de la pièce est obligatoire.';
+        if (!isValidCityOrPlace(form.cin_delivree_a)) return 'La ville de délivrance est invalide.';
         return null;
       },
       content: (
@@ -210,8 +200,8 @@ export default function NouveauProspectPage() {
               </select>
             </div>
             {inp('N° de pièce (CIN)', 'cin', 'text', '12345678', true, setDigitsOnly('cin', form.type_piece === 'CIN' ? 8 : undefined))}
-            {inp('Délivrée le', 'cin_delivree_le', 'date')}
-            {inp('Délivrée à (ville)', 'cin_delivree_a', 'text', 'Tunis')}
+            {inp('Délivrée le', 'cin_delivree_le', 'date', '', true)}
+            {inp('Délivrée à (ville)', 'cin_delivree_a', 'text', 'Tunis', true)}
           </div>
           <div>
             <label className="block text-xs font-medium text-gray-600 mb-1">
@@ -227,9 +217,27 @@ export default function NouveauProspectPage() {
               onChange={(e) => setDocumentFile(e.target.files?.[0] ?? null)} />
             {errors.document_identite && <p className="text-red-500 text-xs mt-1">{errors.document_identite[0]}</p>}
           </div>
+        </>
+      ),
+    },
+    {
+      title: "Contact d'urgence & Notes",
+      validate: () => {
+        if (form.urgence_telephone.trim() && !isValidPhone(form.urgence_telephone)) {
+          return "Le téléphone d'urgence doit contenir exactement 8 chiffres.";
+        }
+        return null;
+      },
+      content: (
+        <>
+          <div className="grid grid-cols-3 gap-4">
+            {inp('Nom', 'urgence_nom')}
+            {inp('N° Téléphone', 'urgence_telephone', 'tel')}
+            {inp('Relation', 'urgence_relation', 'text', 'Parent, conjoint…')}
+          </div>
           <div>
             <label className="block text-xs font-medium text-gray-600 mb-1">Notes</label>
-            <textarea value={form.notes} onChange={set('notes')} rows={2} placeholder="Remarques internes…"
+            <textarea value={form.notes} onChange={set('notes')} rows={3} placeholder="Remarques internes…"
               className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-violet-500" />
           </div>
         </>

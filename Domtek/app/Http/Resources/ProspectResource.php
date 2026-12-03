@@ -30,6 +30,9 @@ class ProspectResource extends JsonResource
             'document_url'       => $this->document_identite
                                      ? asset('storage/' . $this->document_identite)
                                      : null,
+            'urgence_nom'        => $this->urgence_nom,
+            'urgence_telephone'  => $this->urgence_telephone,
+            'urgence_relation'   => $this->urgence_relation,
             'notes'                      => $this->notes,
             'source_connaissance'        => $this->source_connaissance,
             'source_connaissance_detail' => $this->source_connaissance_detail,

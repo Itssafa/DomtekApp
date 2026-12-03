@@ -18,7 +18,7 @@ export default function NouveauClientPage() {
     civilite: '', nom: '', prenom: '',
     telephone: '', email: '', ville: '',
     date_naissance: '', lieu_naissance: '',
-    type_piece: '', cin: '', cin_delivree_le: '', cin_delivree_a: '',
+    type_piece: 'CIN', cin: '', cin_delivree_le: '', cin_delivree_a: '',
     urgence_nom: '', urgence_telephone: '', urgence_relation: '',
     notes: '',
   });

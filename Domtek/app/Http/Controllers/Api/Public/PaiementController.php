@@ -42,10 +42,8 @@ class PaiementController extends Controller
 
         $typeLabel = self::$typeLabels[$facture->type] ?? ucfirst($facture->type);
         $ref       = $facture->reference ?? 'N°' . $facture->id;
-        $currency  = config('services.stripe.currency', 'eur');
-
-        // Stripe utilise les centimes : 1 EUR = 100 unités
-        $unitAmount = (int) round($facture->montant * 100);
+        $currency   = strtolower(config('services.stripe.currency', 'eur'));
+        $unitAmount = self::montantStripe((float) $facture->montant, $currency);
 
         $session = StripeSession::create([
             'payment_method_types' => ['card'],
@@ -72,6 +70,22 @@ class PaiementController extends Controller
         $facture->update(['stripe_session_id' => $session->id]);
 
         return redirect($session->url);
+    }
+
+    /**
+     * Convertit un montant en plus petite unité de la devise, comme l'attend Stripe.
+     *
+     * Le dinar tunisien (TND) a trois décimales : 1 DT = 1 000 millimes. Stripe
+     * exige pour ces devises un montant multiple de 10, d'où l'arrondi à la
+     * dizaine de millimes. Les autres devises courantes (EUR…) en ont deux.
+     */
+    private static function montantStripe(float $montant, string $currency): int
+    {
+        if (in_array($currency, ['tnd', 'bhd', 'jod', 'kwd', 'omr'], true)) {
+            return (int) (round($montant * 100) * 10);
+        }
+
+        return (int) round($montant * 100);
     }
 
     /**

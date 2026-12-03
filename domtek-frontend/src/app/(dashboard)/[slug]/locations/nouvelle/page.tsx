@@ -118,7 +118,7 @@ export default function NouvelleLocationPage() {
         type:                form.type,
         utilisation:         form.utilisation || null,
         date_debut:          form.date_debut,
-        date_fin:            form.date_fin || null,
+        date_fin:            form.date_fin,
         premiere_echeance:   premiereEcheance,
         montant_ht:          ht, tva, frais_syndic: frais, retenue_source: retenue,
         periodicite:         form.periodicite,
@@ -283,6 +283,8 @@ export default function NouvelleLocationPage() {
       title: 'Dates du bail',
       validate: () => {
         if (!form.date_debut) return 'La date de début est obligatoire.';
+        if (!form.date_fin) return 'La date de fin est obligatoire.';
+        if (form.date_fin <= form.date_debut) return 'La date de fin doit suivre la date de début.';
         return null;
       },
       content: (
@@ -294,9 +296,9 @@ export default function NouvelleLocationPage() {
               <Champ nom="date_debut" form={form} />
             </div>
             <div>
-              <label className={labelCls}>Date de fin</label>
+              <label className={labelCls}>Date de fin *</label>
               <input type="date" value={form.date_fin} onChange={set('date_fin')} className={inputCls} min={form.date_debut || undefined} />
-              <Champ nom="date_fin" form={form} />
+              <Champ nom="date_fin" form={form} requis />
             </div>
             {duree && (
               <div className="col-span-2">

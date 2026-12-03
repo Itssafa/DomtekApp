@@ -396,8 +396,10 @@ Conséquence sur UC47 : la conversion d'un prospect exige désormais que celui-c
 - civilite : string [nullable]
 - nom : string
 - prenom : string [nullable]
-- email : string [nullable]
+- email : string                       // obligatoire à la saisie (A49), comme pour un client
 - telephone : string [nullable]
+- type_piece, cin, cin_delivree_le, cin_delivree_a  // délivrance obligatoire à la saisie (A49)
+- urgence_nom, urgence_telephone, urgence_relation : string [nullable]   // A49
 - score_solvabilite : decimal [0-40]
 - score_opportunite : decimal [total calculé]
 - impression_premiere_visite : enum {très_satisfait, satisfait, neutre, plutot_non_satisfait, non_satisfait} [nullable]
@@ -498,7 +500,7 @@ Conséquence sur UC47 : la conversion d'un prospect exige désormais que celui-c
 - type : enum {bail_habitation, bail_etudiant, bail_professionnel, bail_commercial, bail_saisonnier, loyer}
 - utilisation : string [nullable]
 - date_debut : date
-- date_fin : date [nullable]
+- date_fin : date                      // obligatoire et > date_debut à la saisie (A49) ; nullable en base pour les anciennes locations
 - premiere_echeance : date
 - montant_ht, montant_ttc, frais_syndic, montant_paiement, depot_garantie : decimal
 - tva, retenue_source : decimal (%)
@@ -1088,7 +1090,7 @@ Ces règles reproduisent côté serveur ce que les formulaires faisaient déjà 
 
 > **Le type de pièce doit rester explicite.** Une première version de `NumeroPieceIdentite` considérait qu'un `type_piece` absent valait CIN, et exigeait donc 8 chiffres. Ce choix était nécessaire pour les employés, mais il rejetait un numéro de passeport sur les fiches clients et prospects, où le champ est facultatif — alors que le filtre de saisie, lui, l'acceptait. La règle ne contrôle désormais la longueur que lorsque le type est connu, et les formulaires employés l'imposent par le constructeur.
 
-> **Prospect : pièce d'identité obligatoire.** `POST /org/prospects` exige `cin` (rejeté sans lui). Le formulaire `prospects/nouveau` présélectionne `type_piece = CIN` (8 chiffres) ; le choix « Passeport » reste possible. La date et le lieu de délivrance sont alors exigés par le formulaire, comme à la modification.
+> **Prospect et client : mêmes champs, mêmes obligations (A49).** `StoreProspectRequest` reprend les champs de `StoreClientRequest` avec les mêmes contraintes : `email` obligatoire, `cin`, `cin_delivree_le` et `cin_delivree_a` obligatoires, contact d'urgence (`urgence_nom`, `urgence_telephone` à 8 chiffres, `urgence_relation`) facultatif. `UpdateProspectRequest` applique les mêmes règles (`sometimes|required`). Seule différence : l'e-mail d'un prospect n'est pas unique par agence, l'unicité n'étant exigée qu'au moment où il devient client. Les deux formulaires `nouveau` présélectionnent `type_piece = CIN` et partagent leurs trois premières étapes (Identité & Contact, Document d'identité, Contact d'urgence & Notes) ; le prospect ajoute ensuite Source & Profil et Évaluation. À la conversion (contrat), `cin_delivree_a` et le contact d'urgence sont désormais recopiés sur la fiche client.
 
 > **Contrat depuis un client ou un prospect existant.** Le formulaire ne redemande plus la date de délivrance de la CIN : le CIN et sa délivrance sont déjà sur la fiche (obligatoires à la création). Le CIN n'est saisi qu'à la création à la volée d'un nouveau locataire (location et contrat).
 
@@ -1101,6 +1103,7 @@ Les contraintes croisées présentes à la création disparaissaient à la modif
 | `date_echeance` ≥ `date_emission` | Facture, création et modification | À la modification, `date_emission` n'est pas modifiable : la comparaison porte sur la **valeur enregistrée**, pas sur un champ du formulaire |
 | `periode_fin` ≥ `periode_debut` | Facture | Chaque borne peut être soumise seule ; l'autre est reprise en base |
 | `date_fin` > `date_debut` | Contrat | Idem : `date_debut` n'est pas modifiable |
+| `date_fin` obligatoire et > `date_debut` | Location, création et modification (A49) | Comme pour un contrat de location. À la modification, le début est celui envoyé, sinon la valeur enregistrée |
 | `premiere_echeance` ≥ `date_debut` | Contrat, création et modification | — |
 | `montant_ttc` ≥ `montant_ht` | Contrat, création et modification | Un TTC inférieur au HT produirait une TVA négative |
 | `date_publication` ≥ aujourd'hui | Annonce | **Uniquement en cas de reprogrammation.** Reprendre `after_or_equal:today` tel quel empêcherait de corriger le titre d'une annonce déjà publiée, dont la date est par nature passée. La comparaison se fait au **jour** : la valeur stockée est un datetime porteur de l'heure, le formulaire n'envoie qu'une date |

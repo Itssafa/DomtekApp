@@ -19,7 +19,10 @@ class StoreProspectRequest extends FormRequest
             'civilite'          => ['nullable', 'in:M.,Mme,Mlle'],
             'nom'               => ['required', 'string', 'max:100'],
             'prenom'            => ['required', 'string', 'max:100'],
-            'email'             => ['nullable', 'email', 'max:255'],
+            // Mêmes champs et mêmes obligations que StoreClientRequest (A49) :
+            // un prospect converti devient un client, dont l'e-mail est
+            // l'identifiant de l'espace client.
+            'email'             => ['required', 'email', 'max:255'],
             'telephone'         => ['required', 'string', 'max:20', new TelephoneTunisien],
             'adresse'           => ['nullable', 'string', 'max:255'],
             'ville'             => ['nullable', 'string', 'max:100'],
@@ -27,9 +30,12 @@ class StoreProspectRequest extends FormRequest
             'lieu_naissance'    => ['nullable', 'string', 'max:100'],
             'type_piece'        => ['nullable', 'in:CIN,Passeport'],
             'cin'               => ['required', 'string', 'max:20', new NumeroPieceIdentite],
-            'cin_delivree_le'   => ['nullable', 'date', 'before_or_equal:today'],
-            'cin_delivree_a'    => ['nullable', 'string', 'max:100'],
+            'cin_delivree_le'   => ['required', 'date', 'before_or_equal:today'],
+            'cin_delivree_a'    => ['required', 'string', 'max:100'],
             'document_identite' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
+            'urgence_nom'       => ['nullable', 'string', 'max:100'],
+            'urgence_telephone' => ['nullable', 'string', 'max:20', new TelephoneTunisien],
+            'urgence_relation'  => ['nullable', 'string', 'max:50'],
             'notes'              => ['nullable', 'string'],
             'source_connaissance'        => ['nullable', 'in:facebook,instagram,amis_famille,publicite,site_web,google,agence_partenaire,autre'],
             'source_connaissance_detail' => ['nullable', 'string', 'max:150'],

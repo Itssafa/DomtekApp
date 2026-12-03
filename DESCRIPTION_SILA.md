@@ -291,6 +291,7 @@ Le système est **multi-tenant** : chaque organisation dispose de son propre esp
 | date_naissance / lieu_naissance | date/string nullable | — |
 | type_piece / cin / cin_delivree_le / cin_delivree_a | varies | Pièce d'identité |
 | document_identite | string nullable | Scan |
+| urgence_nom / urgence_telephone / urgence_relation | string nullable | Contact d'urgence (colonnes héritées de l'ancienne table `clients`, exposées depuis A49) |
 | source_connaissance | string nullable | Canal d'acquisition |
 | source_connaissance_detail | string nullable | Précision |
 | profession | string nullable | — |
@@ -649,7 +650,7 @@ Gestion des leads et prospects (potentiels locataires/acheteurs) avec système d
 
 ### Fonctionnalités
 - **CRUD complet**
-- Fiche prospect : mêmes champs d'identité que le client
+- Fiche prospect : mêmes champs et mêmes obligations que le client (A49) — e-mail, pièce d'identité avec date et lieu de délivrance, contact d'urgence, notes. Les deux formulaires de création partagent leurs trois premières étapes
 - Champs spécifiques :
   - Source de connaissance : bouche-à-oreille, réseaux sociaux, portail, agence, autre (avec détail)
   - Profession

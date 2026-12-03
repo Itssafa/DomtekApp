@@ -119,6 +119,7 @@ export default function FicheProspectPage() {
     date_naissance: '', lieu_naissance: '',
     type_piece: '', cin: '',
     cin_delivree_le: '', cin_delivree_a: '',
+    urgence_nom: '', urgence_telephone: '', urgence_relation: '',
     notes: '',
     source_connaissance: '', source_connaissance_detail: '',
     profession: '', profession_detail: '',
@@ -164,6 +165,9 @@ export default function FicheProspectPage() {
           cin:                        pr.cin ?? '',
           cin_delivree_le:            pr.cin_delivree_le ?? '',
           cin_delivree_a:             pr.cin_delivree_a ?? '',
+          urgence_nom:                pr.urgence_nom ?? '',
+          urgence_telephone:          pr.urgence_telephone ?? '',
+          urgence_relation:           pr.urgence_relation ?? '',
           notes:                      pr.notes ?? '',
           source_connaissance:        pr.source_connaissance ?? '',
           source_connaissance_detail: pr.source_connaissance_detail ?? '',
@@ -224,8 +228,13 @@ export default function FicheProspectPage() {
     if (form.telephone.trim() && !isValidPhone(form.telephone)) {
       newErrors.telephone = ['Le numéro de téléphone doit contenir exactement 8 chiffres.'];
     }
-    if (form.email.trim() && !isValidEmail(form.email)) {
+    if (!form.email.trim()) {
+      newErrors.email = ["L'adresse e-mail est obligatoire."];
+    } else if (!isValidEmail(form.email)) {
       newErrors.email = ["L'adresse e-mail est invalide."];
+    }
+    if (form.urgence_telephone.trim() && !isValidPhone(form.urgence_telephone)) {
+      newErrors.urgence_telephone = ["Le téléphone d'urgence doit contenir exactement 8 chiffres."];
     }
     if (form.lieu_naissance.trim() && !isValidCityOrPlace(form.lieu_naissance)) {
       newErrors.lieu_naissance = ['Le lieu de naissance est invalide.'];
@@ -382,6 +391,13 @@ export default function FicheProspectPage() {
                 className="text-violet-600 hover:underline text-xs">Voir le fichier</a>
             </div>
           )}
+
+          <Section title="Contact d'urgence" />
+          <div className="grid grid-cols-3 gap-4">
+            <Field label="Nom" value={form.urgence_nom} />
+            <Field label="Téléphone" value={form.urgence_telephone} />
+            <Field label="Relation" value={form.urgence_relation} />
+          </div>
 
           <Section title="Profil" />
           <div className="grid grid-cols-3 gap-4">
@@ -563,7 +579,7 @@ export default function FicheProspectPage() {
           <Section title="Contact" />
           <div className="grid grid-cols-3 gap-4">
             {inp('N° Téléphone', 'telephone', 'tel', '', true)}
-            {inp('Email', 'email', 'email')}
+            {inp('Email', 'email', 'email', '', true)}
             {inp('Ville', 'ville')}
           </div>
 
@@ -607,6 +623,13 @@ export default function FicheProspectPage() {
             </div>
             <input ref={fileRef} type="file" accept=".pdf,.jpg,.jpeg,.png" className="hidden"
               onChange={e => { const f = e.target.files?.[0]; if (f) handleUploadDocument(f); }} />
+          </div>
+
+          <Section title="Contact d'urgence" />
+          <div className="grid grid-cols-3 gap-4">
+            {inp('Nom', 'urgence_nom')}
+            {inp('N° Téléphone', 'urgence_telephone', 'tel')}
+            {inp('Relation', 'urgence_relation', 'text', 'Parent, conjoint…')}
           </div>
 
           <Section title="Note" />

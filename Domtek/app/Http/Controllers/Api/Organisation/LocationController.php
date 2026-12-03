@@ -47,7 +47,9 @@ class LocationController extends Controller
             'type'               => ['required', 'in:bail_habitation,bail_etudiant,bail_professionnel,bail_commercial,bail_saisonnier,loyer'],
             'utilisation'        => ['nullable', 'string', 'max:255'],
             'date_debut'         => ['required', 'date'],
-            'date_fin'           => ['nullable', 'date', 'after_or_equal:date_debut'],
+            // Obligatoire et strictement postérieure au début, comme pour un
+            // contrat de location (StoreContratRequest) — A49.
+            'date_fin'           => ['required', 'date', 'after:date_debut'],
             'premiere_echeance'  => ['required', 'date'],
             'montant_ht'         => ['required', 'numeric', 'min:0'],
             'tva'                => ['required', 'numeric', 'min:0', 'max:100'],
@@ -106,6 +108,11 @@ class LocationController extends Controller
     {
         abort_unless($location->organisation_id === $this->orgId(), 403);
 
+        // La date de fin se compare au début envoyé, ou à celui en base quand
+        // le formulaire ne le renvoie pas : `after:date_debut` échouerait sans
+        // ce champ dans la requête.
+        $debut = $request->input('date_debut') ?: $location->date_debut?->format('Y-m-d');
+
         $data = $request->validate([
             'bien_id'            => ['sometimes', 'integer'],
             'locataire_type'     => ['sometimes', 'in:client,prospect,nouveau'],
@@ -115,7 +122,7 @@ class LocationController extends Controller
             'type'               => ['sometimes', 'in:bail_habitation,bail_etudiant,bail_professionnel,bail_commercial,bail_saisonnier,loyer'],
             'utilisation'        => ['nullable', 'string', 'max:255'],
             'date_debut'         => ['sometimes', 'date'],
-            'date_fin'           => ['nullable', 'date'],
+            'date_fin'           => array_filter(['sometimes', 'required', 'date', $debut ? 'after:' . $debut : null]),
             'premiere_echeance'  => ['sometimes', 'date'],
             'montant_ht'         => ['sometimes', 'numeric', 'min:0'],
             'tva'                => ['sometimes', 'numeric', 'min:0', 'max:100'],

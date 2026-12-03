@@ -190,6 +190,9 @@ export interface Prospect {
   cin_delivree_le: string | null;
   cin_delivree_a: string | null;
   document_url: string | null;
+  urgence_nom: string | null;
+  urgence_telephone: string | null;
+  urgence_relation: string | null;
   notes: string | null;
   source_connaissance: string | null;
   source_connaissance_detail: string | null;

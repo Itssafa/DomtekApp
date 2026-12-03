@@ -116,7 +116,11 @@ class ContratService
                     'type_piece'        => $prospect->type_piece,
                     'cin'               => $prospect->cin,
                     'cin_delivree_le'   => $prospect->cin_delivree_le,
+                    'cin_delivree_a'    => $prospect->cin_delivree_a,
                     'document_identite' => $prospect->document_identite,
+                    'urgence_nom'       => $prospect->urgence_nom,
+                    'urgence_telephone' => $prospect->urgence_telephone,
+                    'urgence_relation'  => $prospect->urgence_relation,
                     'notes'             => $prospect->notes,
                 ]);
 
