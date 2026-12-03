@@ -111,7 +111,8 @@ Le volume `storage_data` est partagé entre `backend` et `scheduler` pour que le
 
 ```mermaid
 flowchart LR
-    B["backend Laravel"] -->|"Checkout + webhook"| ST["Stripe"]
+    B["backend Laravel"] -->|"paiement en DT + retour"| KO["Konnect"]
+    B -.->|"secours : Checkout + webhook"| ST["Stripe"]
     B -->|"SMTP 587 TLS"| GM["Gmail"]
     B -->|"SMS"| TW["Twilio"]
     B -->|"OAuth 2.0 (Socialite)"| GO["Google"]
@@ -123,7 +124,8 @@ flowchart LR
 
 | Service | Usage | Point d'intégration |
 |---|---|---|
-| **Stripe** | Paiement des factures en ligne | `GET /api/pay/{token}` crée une session Checkout et redirige ; `POST /api/stripe/webhook` marque la facture payée |
+| **Konnect** | Paiement des factures en dinars (A50) | `GET /api/pay/{token}` crée le paiement (`KonnectPasserelle`) et redirige ; `GET /api/konnect/retour` relit le statut chez Konnect et marque la facture payée |
+| **Stripe** | Paiement des factures en ligne (secours, montant converti en EUR) | `GET /api/pay/{token}` crée une session Checkout et redirige ; `POST /api/stripe/webhook` marque la facture payée |
 | **Gmail SMTP** | Activation des comptes clients, factures, réinitialisation de mot de passe, vérification d'e-mail | `Mail::send` (envoi synchrone), vues `resources/views/emails/` |
 | **Twilio** | SMS au client à la création d'une facture | `App\Services\SmsService` |
 | **Google OAuth** | Inscription et connexion par compte Google | `SocialAuthController` (Laravel Socialite) |
@@ -365,7 +367,7 @@ sequenceDiagram
 | Validation | Toute entrée passe par une FormRequest ; règles de format et de cohérence côté serveur |
 | Exposition des données | Ressources API dédiées à l'espace client, sans données internes de l'agence |
 | Secrets | Fichiers `.env` hors de Git, modèle `.env.example` |
-| Paiement | Aucune donnée de carte ne transite par l'application : le paiement se fait sur la page Stripe |
+| Paiement | Aucune donnée de carte ne transite par l'application : le paiement se fait sur la page Konnect (ou Stripe) |
 
 **Points d'attention pour une mise en production** : le site est servi en HTTP (pas de certificat TLS) ; le CORS accepte toutes les origines ; les logs ne sont pas persistés en dehors du conteneur ; la **vérification des certificats TLS est désactivée** sur quatre appels sortants (voir section 7).
 

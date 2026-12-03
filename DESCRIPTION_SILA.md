@@ -47,7 +47,7 @@
 | Framework | Laravel | 12.0 |
 | Authentification API | Laravel Sanctum | dernière |
 | OAuth Social | Laravel Socialite | ^5.26 |
-| Paiement en ligne | Stripe (stripe-php) | ^19.4 |
+| Paiement en ligne | Konnect (API REST, en dinars) ; Stripe (stripe-php) en secours | ^19.4 |
 | SMS | Twilio SDK | ^8.11 |
 | Génération PDF | barryvdh/laravel-dompdf | ^3.1 |
 | Queue | Database driver | — |
@@ -399,8 +399,9 @@ Le système est **multi-tenant** : chaque organisation dispose de son propre esp
 | statut | enum | `en_attente`, `payee`, `en_retard` |
 | reference | string nullable | Numéro de référence |
 | notes | text nullable | — |
-| payment_token | string unique nullable | Token Stripe pour paiement en ligne |
+| payment_token | string unique nullable | Jeton du lien de paiement en ligne |
 | stripe_session_id | string nullable | ID session Stripe |
+| konnect_payment_ref | string unique nullable | Référence du paiement Konnect (A50) |
 | created_by / updated_by | bigint FK | Audit |
 
 ### 3.17 `etat_lieux`
@@ -786,7 +787,9 @@ Facturation des charges (eau, électricité, gaz, loyer) aux clients, avec optio
 - Période de couverture (début → fin)
 - Dates d'émission et d'échéance
 - Référence personnalisée
-- **Paiement en ligne via Stripe** :
+- **Paiement en ligne** (passerelle choisie par `PAIEMENT_PASSERELLE`) :
+  - **Konnect** (par défaut, A50) : paiement en **dinars** par carte bancaire, e-DINAR ou wallet ; montant envoyé en millimes ; au retour (`/api/konnect/retour`), le statut est relu chez Konnect avant de marquer la facture payée
+  - **Stripe** (secours) :
   - Génération d'un `payment_token` unique
   - Lien de paiement public `/api/pay/{token}`
   - Création de session Stripe Checkout. Les factures sont en DT ; le compte Stripe n'acceptant pas le TND, le montant est converti au taux `STRIPE_TAUX_TND` (1 EUR = X DT) et le libellé affiche le montant en DT et le taux (A49)
@@ -862,7 +865,7 @@ Espace personnel du locataire ou de l'acheteur, en **lecture seule** : le client
 |---|---|
 | Accueil | Contrats actifs, factures à régler, montant dû, agences de rattachement |
 | Mes contrats | Bien, durée, conditions financières, agence ; détail avec **PDF** téléchargeable et **états des lieux** |
-| Mes factures | Filtre toutes / à régler / payées, bouton **Payer** (lien Stripe) |
+| Mes factures | Filtre toutes / à régler / payées, bouton **Payer** (lien de paiement Konnect ou Stripe) |
 | Mes quittances | Échéances de loyer, reste à payer |
 
 ### Périmètre et sécurité
@@ -918,7 +921,17 @@ Tableaux de bord analytiques pour piloter l'activité immobilière. Page fronten
 
 ## 22. INTÉGRATIONS EXTERNES
 
-### 22.1 Stripe (Paiements en ligne)
+### 22.0 Konnect (paiement en dinars — A50)
+- **Configuration** : `PAIEMENT_PASSERELLE=konnect`, `KONNECT_BASE_URL` (sandbox `https://api.sandbox.konnect.network/api/v2`, production `https://api.konnect.network/api/v2`), `KONNECT_API_KEY`, `KONNECT_WALLET_ID`, `KONNECT_LIFESPAN` (validité du lien en minutes)
+- **Flux** :
+  1. Le client ouvre `/api/pay/{token}`
+  2. `KonnectPasserelle` appelle `POST /payments/init-payment` (montant en millimes, `token = TND`, `webhook = APP_URL/api/konnect/retour`) et mémorise `paymentRef`
+  3. Le client paie sur la page Konnect, qui renvoie son navigateur vers `/api/konnect/retour?payment_ref=…`
+  4. Le backend relit le paiement (`GET /payments/{ref}`) : `completed`, en TND, montant atteint ≥ montant de la facture → statut `payee`
+  5. Redirection vers `/paiement/succes` ou `/paiement/annule`
+- Le retour passant par le navigateur du client, le parcours fonctionne aussi en local. Si Konnect n'est pas configuré ou refuse le paiement, le client arrive sur `/paiement/annule?erreur=1` et l'erreur est journalisée
+
+### 22.1 Stripe (Paiements en ligne, secours)
 - **Configuration** : `STRIPE_KEY` (clé publique), `STRIPE_SECRET` (clé secrète), `STRIPE_WEBHOOK_SECRET`
 - **Flux** :
   1. Organisation crée une facture et génère un lien de paiement
@@ -1340,12 +1353,13 @@ GET    /api/organisations/{slug}                 Profil public d'une organisatio
 2. Un payment_token unique est généré
 3. Le lien /api/pay/{token} est envoyé au client
 4. Le client ouvre le lien (sans authentification requise)
-5. Le backend crée une session Stripe Checkout
-6. Le client paie via l'interface Stripe (carte bancaire)
-7. Stripe envoie un webhook à /api/stripe/webhook
-8. Le backend vérifie la signature Stripe
+5. Konnect (par défaut) : le backend crée le paiement en dinars et redirige vers la page Konnect
+6. Le client paie (carte bancaire, e-DINAR ou wallet)
+7. Konnect renvoie le client vers /api/konnect/retour?payment_ref=…
+8. Le backend relit le paiement chez Konnect (statut, devise, montant)
 9. La facture passe au statut "payée"
-10. Le stripe_session_id est conservé pour audit
+10. konnect_payment_ref est conservé pour audit
+(Avec PAIEMENT_PASSERELLE=stripe : session Checkout au montant converti, webhook signé /api/stripe/webhook, stripe_session_id conservé.)
 ```
 
 ### 25.7 État des lieux

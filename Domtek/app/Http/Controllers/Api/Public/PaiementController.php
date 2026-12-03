@@ -4,27 +4,23 @@ namespace App\Http\Controllers\Api\Public;
 
 use App\Http\Controllers\Controller;
 use App\Models\Facture;
+use App\Services\Paiement\KonnectPasserelle;
+use App\Services\Paiement\PasserellePaiement;
+use App\Services\Paiement\StripePasserelle;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Stripe\Checkout\Session as StripeSession;
+use Illuminate\Support\Facades\Log;
 use Stripe\Exception\SignatureVerificationException;
-use Stripe\Stripe;
 use Stripe\Webhook;
+use Throwable;
 
 class PaiementController extends Controller
 {
-    private static array $typeLabels = [
-        'eau'             => 'Eau',
-        'electricite'     => 'Électricité',
-        'gaz'             => 'Gaz',
-        'electricite_gaz' => 'Électricité & Gaz',
-        'loyer'           => 'Loyer',
-    ];
-
     /**
-     * Redirige le client vers la page de paiement Stripe pour une facture donnée.
-     * URL publique, accessible depuis le lien dans l'e-mail.
+     * Redirige le client vers la page de paiement de la passerelle active
+     * (PAIEMENT_PASSERELLE : konnect en dinars, ou stripe).
+     * URL publique, accessible depuis le lien de l'e-mail et l'espace client.
      */
     public function payer(string $token): RedirectResponse
     {
@@ -38,71 +34,53 @@ class PaiementController extends Controller
             return redirect($frontendUrl . '/paiement/deja-paye');
         }
 
-        Stripe::setApiKey(config('services.stripe.secret'));
+        try {
+            return redirect($this->passerelle()->creerLienPaiement($facture));
+        } catch (Throwable $e) {
+            Log::error('Paiement : création du lien impossible', [
+                'facture_id' => $facture->id,
+                'passerelle' => config('services.paiement.passerelle'),
+                'erreur'     => $e->getMessage(),
+            ]);
 
-        $typeLabel = self::$typeLabels[$facture->type] ?? ucfirst($facture->type);
-        $ref       = $facture->reference ?? 'N°' . $facture->id;
-        $currency  = strtolower(config('services.stripe.currency', 'eur'));
-        $montantDt = (float) $facture->montant;
-        $affichage = number_format($montantDt, 3, ',', ' ') . ' DT';
-
-        // Les factures sont en dinars. Le compte Stripe n'accepte pas le TND :
-        // tant qu'il encaisse dans une autre devise, le montant est converti
-        // au taux STRIPE_TAUX_TND (dinars pour une unité de la devise). Sans
-        // cette conversion, une facture de 300 DT était encaissée 300 €.
-        if ($currency === 'tnd') {
-            $montantStripe = $montantDt;
-            $description   = $facture->organisation->nom;
-        } else {
-            $taux          = (float) config('services.stripe.taux_tnd', 3.4);
-            $montantStripe = $montantDt / $taux;
-            $description   = $facture->organisation->nom . " — Montant de la facture : {$affichage}, réglé en "
-                . strtoupper($currency) . ' au taux de 1 ' . strtoupper($currency) . ' = '
-                . number_format($taux, 3, ',', ' ') . ' DT';
+            return redirect($frontendUrl . '/paiement/annule?erreur=1');
         }
-        $unitAmount = self::montantStripe($montantStripe, $currency);
-
-        $session = StripeSession::create([
-            'payment_method_types' => ['card'],
-            'line_items'           => [[
-                'price_data' => [
-                    'currency'     => $currency,
-                    'product_data' => [
-                        'name'        => "Facture {$typeLabel} — {$ref} — {$affichage}",
-                        'description' => $description,
-                    ],
-                    'unit_amount' => $unitAmount,
-                ],
-                'quantity' => 1,
-            ]],
-            'mode'        => 'payment',
-            'success_url' => $frontendUrl . '/paiement/succes?session_id={CHECKOUT_SESSION_ID}',
-            'cancel_url'  => $frontendUrl . '/paiement/annule',
-            'metadata'    => [
-                'payment_token' => $token,
-                'facture_id'    => $facture->id,
-            ],
-        ]);
-
-        $facture->update(['stripe_session_id' => $session->id]);
-
-        return redirect($session->url);
     }
 
     /**
-     * Convertit un montant en plus petite unité de la devise, comme l'attend Stripe.
+     * Retour de Konnect après un paiement : `GET /api/konnect/retour?payment_ref=…`.
      *
-     * Le dinar tunisien (TND) a trois décimales : 1 DT = 1 000 millimes. Stripe
-     * exige pour ces devises un montant multiple de 10, d'où l'arrondi à la
-     * dizaine de millimes. Les autres devises courantes (EUR…) en ont deux.
+     * Le navigateur du client y est renvoyé par Konnect. Le statut est relu
+     * chez Konnect avant de marquer la facture payée : un appel forgé avec une
+     * référence quelconque ne suffit donc pas. Un second appel pour un paiement
+     * déjà enregistré ne change rien.
      */
-    private static function montantStripe(float $montant, string $currency): int
+    public function konnectRetour(Request $request, KonnectPasserelle $konnect): RedirectResponse
     {
-        if (in_array($currency, ['tnd', 'bhd', 'jod', 'kwd', 'omr'], true)) {
-            return (int) (round($montant * 100) * 10);
+        $frontendUrl = config('services.frontend.url');
+        $ref         = (string) $request->query('payment_ref', '');
+
+        $facture = $ref !== ''
+            ? Facture::where('konnect_payment_ref', $ref)->first()
+            : null;
+
+        if (!$facture) {
+            return redirect($frontendUrl . '/paiement/annule');
         }
 
-        return (int) round($montant * 100);
+        if ($facture->statut === Facture::STATUT_PAYEE) {
+            return redirect($frontendUrl . '/paiement/succes?ref=' . urlencode($ref));
+        }
+
+        $paiement = $konnect->lirePaiement($ref);
+
+        if ($paiement && $konnect->estRegle($paiement, $facture)) {
+            $facture->update(['statut' => Facture::STATUT_PAYEE]);
+
+            return redirect($frontendUrl . '/paiement/succes?ref=' . urlencode($ref));
+        }
+
+        return redirect($frontendUrl . '/paiement/annule');
     }
 
     /**
@@ -133,5 +111,12 @@ class PaiementController extends Controller
         }
 
         return response()->json(['status' => 'ok']);
+    }
+
+    private function passerelle(): PasserellePaiement
+    {
+        return config('services.paiement.passerelle') === 'stripe'
+            ? app(StripePasserelle::class)
+            : app(KonnectPasserelle::class);
     }
 }

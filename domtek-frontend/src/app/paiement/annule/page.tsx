@@ -1,8 +1,14 @@
 'use client';
 
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
+import { Suspense } from 'react';
 
-export default function PaiementAnnulePage() {
+function AnnuleContent() {
+  // `erreur=1` : la page de paiement n'a pas pu être ouverte (passerelle
+  // indisponible ou non configurée), le client n'a donc rien annulé lui-même.
+  const erreur = useSearchParams().get('erreur') === '1';
+
   return (
     <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
       <div className="bg-white rounded-2xl shadow-lg p-10 max-w-md w-full text-center">
@@ -11,10 +17,13 @@ export default function PaiementAnnulePage() {
             <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
           </svg>
         </div>
-        <h1 className="text-2xl font-bold text-gray-800 mb-3">Paiement annulé</h1>
+        <h1 className="text-2xl font-bold text-gray-800 mb-3">
+          {erreur ? 'Paiement indisponible' : 'Paiement non abouti'}
+        </h1>
         <p className="text-gray-500 text-sm mb-8 leading-relaxed">
-          Votre paiement a été annulé. Aucun montant n'a été débité.
-          Vous pouvez réessayer à tout moment en cliquant sur le lien dans votre e-mail.
+          {erreur
+            ? "La page de paiement n'a pas pu être ouverte. Aucun montant n'a été débité. Réessayez dans quelques instants ou contactez votre agence."
+            : "Le paiement a été annulé ou n'a pas abouti. Aucun montant n'a été débité. Vous pouvez réessayer à tout moment avec le lien reçu par e-mail ou depuis votre espace client."}
         </p>
         <Link
           href="/"
@@ -24,5 +33,13 @@ export default function PaiementAnnulePage() {
         </Link>
       </div>
     </div>
+  );
+}
+
+export default function PaiementAnnulePage() {
+  return (
+    <Suspense>
+      <AnnuleContent />
+    </Suspense>
   );
 }

@@ -127,7 +127,7 @@ Si l'adresse saisie par l'agence correspond à un compte déjà existant (cas UC
 | UC38 | Supprimer une facture | Organisation | Suppression |
 | UC39 | Marquer payée | Organisation | Changer statut → payée |
 | UC40 | Télécharger la facture PDF | Organisation, Employé | Génération PDF |
-| UC41 | Payer une facture en ligne | Client | Via lien tokenisé → Stripe. Montant en DT converti dans la devise Stripe au taux `STRIPE_TAUX_TND` (A49) |
+| UC41 | Payer une facture en ligne | Client | Via lien tokenisé → passerelle `PAIEMENT_PASSERELLE` : **Konnect** en dinars (carte bancaire, e-DINAR, wallet — A50), ou Stripe en secours avec montant converti au taux `STRIPE_TAUX_TND` (A49) |
 
 **Cycle de vie facture :** `en_attente → payée / en_retard`
 
@@ -201,7 +201,7 @@ Conséquence sur UC47 : la conversion d'un prospect exige désormais que celui-c
 | UC63 | Télécharger son contrat en PDF | Même document que celui généré côté agence |
 | UC64 | Consulter ses états des lieux | Relevés eau/électricité/gaz, remise des clés, commentaire — entrée et sortie |
 | UC65 | Consulter ses factures | Liste filtrable (toutes / à régler / payées), période concernée |
-| UC66 | Régler une facture en ligne | Lien de paiement Stripe, identique à celui reçu par e-mail |
+| UC66 | Régler une facture en ligne | Lien de paiement (Konnect ou Stripe), identique à celui reçu par e-mail |
 | UC67 | Consulter ses quittances de loyer | Échéances période par période, reste à payer |
 
 **Périmètre.** Le client n'écrit rien : toute modification reste du ressort de son agence. Chaque requête est bornée aux fiches clients rattachées à son compte ; un contrat ou une facture qui ne lui appartient pas renvoie 404, jamais les données.
@@ -383,6 +383,7 @@ Conséquence sur UC47 : la conversion d'un prospect exige désormais que celui-c
 - date_echeance : date
 - statut : enum {en_attente, payee, en_retard}
 - stripe_token : string [nullable]
+- konnect_payment_ref : string [nullable, unique]   // référence du paiement Konnect (A50)
 - created_at : datetime
 - updated_at : datetime
 ```
@@ -794,16 +795,19 @@ Acteurs : Organisation, Employé, Client (Prospect), Frontend, API, DB, Stripe
 28. API → Frontend : 201 { facture avec lien paiement }
 
 === ÉTAPE 7 : Paiement en ligne par le client ===
-29. Client → Browser : Ouvre /paiement/{stripe_token}
-30. Frontend Public → API : GET /api/pay/{token}
-31. API → DB : SELECT facture WHERE stripe_token = ?
-32. API → Frontend Public : { facture details, montant }
-33. Client → Frontend Public : Saisit données carte bancaire
-34. Frontend Public → Stripe : Requête paiement
-35. Stripe → Webhook → API : POST /api/stripe/webhook
-36. API → DB : UPDATE factures SET statut=payee
-37. API : Envoie notification à l'organisation
-38. Stripe → Client : Page de confirmation
+29. Client → API : GET /api/pay/{payment_token} (lien de l'e-mail ou bouton « Payer » de l'espace client)
+30. API → DB : SELECT facture WHERE payment_token = ? (déjà payée → /paiement/deja-paye)
+— Passerelle Konnect (PAIEMENT_PASSERELLE=konnect, paiement en DT — A50) —
+31. API → Konnect : POST /payments/init-payment { amount en millimes, token TND, webhook = /api/konnect/retour }
+32. Konnect → API : { payUrl, paymentRef } ; API → DB : factures.konnect_payment_ref = paymentRef
+33. API → Client : redirection vers payUrl ; le client paie (carte, e-DINAR ou wallet)
+34. Konnect → Client (navigateur) : redirection vers GET /api/konnect/retour?payment_ref=…
+35. API → Konnect : GET /payments/{paymentRef} (le statut n'est jamais pris sur parole)
+36. Si status = completed, devise TND et montant atteint ≥ montant facture : UPDATE factures SET statut = payee
+37. API → Client : redirection /paiement/succes?ref=… (sinon /paiement/annule)
+— Passerelle Stripe (secours) —
+31'. API → Stripe : session Checkout (montant converti au taux STRIPE_TAUX_TND) → redirection
+32'. Stripe → API : POST /api/stripe/webhook (signé) → UPDATE factures SET statut = payee
 ```
 
 ---
@@ -1071,6 +1075,7 @@ colonnes : l'identifiant seul exposerait les quittances d'un prospect de même i
 | GET | /api/organisations/{slug} | Profil organisation |
 | GET | /api/pay/{token} | Page de paiement |
 | POST | /api/stripe/webhook | Webhook Stripe |
+| GET | /api/konnect/retour?payment_ref=… | Retour Konnect (A50) : relit le paiement chez Konnect, marque la facture payée si `completed` en TND pour le bon montant, puis redirige vers `/paiement/succes` ou `/paiement/annule` |
 
 ---
 

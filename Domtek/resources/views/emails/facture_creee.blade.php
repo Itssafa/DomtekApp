@@ -116,7 +116,7 @@
               </table>
 
               <p style="margin:0;font-size:12px;color:#94a3b8;text-align:center;line-height:1.6;">
-                Le bouton ci-dessus vous redirige vers une page de paiement sécurisée (Stripe).<br>
+                Le bouton ci-dessus vous redirige vers une page de paiement sécurisée.<br>
                 La facture est également disponible en pièce jointe au format PDF.
               </p>
 

@@ -69,6 +69,7 @@ Route::get('organisations/{slug}',    [OrganisationPubliqueController::class, 's
 // Paiement en ligne (liens depuis e-mail, sans auth)
 Route::get('pay/{token}',         [PaiementController::class, 'payer']);
 Route::post('stripe/webhook',     [PaiementController::class, 'webhook']);
+Route::get('konnect/retour',      [PaiementController::class, 'konnectRetour']);
 
 /*
 |--------------------------------------------------------------------------

@@ -311,7 +311,8 @@ sequenceDiagram
 
 - **Lien de paiement sans compte.** Chaque facture porte un **jeton UUID**. Le lien `/api/pay/{jeton}` identifie la facture sans que le client ait à se connecter. Si la facture est déjà payée, il renvoie vers une page « déjà payé » au lieu d'ouvrir une nouvelle session. L'espace client n'affiche le lien que pour une facture encore due.
 - **Stripe Checkout.** La session est créée côté serveur, avec le montant converti en **centimes** (unité de Stripe) et le jeton en métadonnée. Aucune donnée de carte ne transite par l'application.
-- **Webhook signé.** `Webhook::constructEvent` vérifie la signature de Stripe avant de faire confiance à l'événement. C'est le webhook, et non le retour du navigateur, qui marque la facture payée : un client ne peut donc pas se déclarer « payé ».
+- **Konnect, paiement en dinars (A50).** Passerelle par défaut : `POST /payments/init-payment` avec le montant en **millimes** et `token = TND`. Au retour (`GET /api/konnect/retour?payment_ref=…`), l'API **relit** le paiement chez Konnect (`completed`, TND, montant atteint ≥ montant dû) avant de marquer la facture payée : un appel forgé ne suffit pas. Les passerelles implémentent l'interface `PasserellePaiement` ; `PAIEMENT_PASSERELLE` choisit entre Konnect et Stripe.
+- **Webhook signé (Stripe).** `Webhook::constructEvent` vérifie la signature de Stripe avant de faire confiance à l'événement. C'est le webhook, et non le retour du navigateur, qui marque la facture payée : un client ne peut donc pas se déclarer « payé ».
 - **Notifications.** Un **e-mail** (Mailable avec le lien) et un **SMS Twilio** partent à la création. Les envois sont protégés par `try/catch` : une panne de SMTP ou de SMS ne bloque pas l'émission.
 - **Types de facture** : loyer, eau, électricité, gaz, électricité et gaz, avec une **période concernée**. Pour un loyer, seuls les biens ayant un contrat de location sont proposés.
 - **PDF** de la facture générés côté serveur.

@@ -977,6 +977,17 @@ Annonce::where('statut', Annonce::STATUT_PLANIFIEE)
 - [x] Location : date de fin obligatoire et postérieure au début, comme pour un contrat de location (serveur et formulaires de création et de modification)
 - [x] Paiement : une facture de 300 DT était encaissée 300 € (montant envoyé tel quel en EUR). Le compte Stripe refusant la devise `tnd` (« Invalid currency »), le montant en DT est converti au taux `STRIPE_TAUX_TND` (1 EUR = 3,4 DT par défaut) : 300 DT → 88,24 €. Le libellé Stripe affiche le montant en DT et le taux appliqué. Avec `STRIPE_CURRENCY=tnd` (compte qui l'accepterait), aucun taux n'est appliqué et le montant part en millimes arrondis à la dizaine
 
+### A50 — Paiement des factures en dinars avec Konnect ✅ TERMINÉ (en attente des clés)
+
+- [x] Le compte Stripe refuse le TND : intégration de **Konnect** (passerelle tunisienne : carte bancaire, e-DINAR, wallet), paiement en dinars, montant en millimes
+- [x] Interface `PasserellePaiement` (`app/Services/Paiement/`) : `KonnectPasserelle` et `StripePasserelle` (code Stripe sorti du contrôleur) ; choix par `PAIEMENT_PASSERELLE`
+- [x] Retour `GET /api/konnect/retour?payment_ref=…` : statut relu chez Konnect avant de marquer la facture payée (statut `completed`, devise TND, montant atteint ≥ montant dû) ; un appel répété est sans effet
+- [x] Colonne `factures.konnect_payment_ref` (unique) ; variables `KONNECT_*` dans `.env.example`
+- [x] Erreur de passerelle (clé absente ou refusée) : journalisée, le client arrive sur `/paiement/annule?erreur=1` (« Paiement indisponible »)
+- [x] Pages `/paiement/succes` et `/paiement/annule` neutres vis-à-vis de la passerelle ; e-mail de facture sans mention de Stripe
+- [x] Vérifié : parcours complet simulé (300 DT → 300 000 millimes, retour non payé, référence inconnue, retour payé, lien après paiement) et appel réel au sandbox Konnect (401 « Invalid Api Key » attendu sans clé)
+- [ ] Renseigner `KONNECT_API_KEY` et `KONNECT_WALLET_ID` (compte sandbox), puis `PAIEMENT_PASSERELLE=konnect`
+
 ---
 
 ## Récapitulatif de l'avancement

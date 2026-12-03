@@ -50,6 +50,22 @@ return [
         'taux_tnd'       => (float) env('STRIPE_TAUX_TND', 3.4),
     ],
 
+    // Passerelle utilisée par le lien de paiement des factures : konnect
+    // (paiement en dinars) ou stripe (montant converti au taux ci-dessus).
+    'paiement' => [
+        'passerelle' => env('PAIEMENT_PASSERELLE', 'konnect'),
+    ],
+
+    // Konnect — paiement en dinars tunisiens (carte bancaire, e-DINAR, wallet).
+    // Sandbox : https://api.sandbox.konnect.network/api/v2
+    // Production : https://api.konnect.network/api/v2
+    'konnect' => [
+        'base_url'  => env('KONNECT_BASE_URL', 'https://api.sandbox.konnect.network/api/v2'),
+        'api_key'   => env('KONNECT_API_KEY'),
+        'wallet_id' => env('KONNECT_WALLET_ID'),
+        'lifespan'  => (int) env('KONNECT_LIFESPAN', 60), // validité du lien, en minutes
+    ],
+
     'frontend' => [
         'url' => env('FRONTEND_URL', 'http://localhost:3000'),
     ],

@@ -36,6 +36,7 @@ class Facture extends Model
         'notes',
         'payment_token',
         'stripe_session_id',
+        'konnect_payment_ref',
         'created_by',
         'updated_by',
     ];

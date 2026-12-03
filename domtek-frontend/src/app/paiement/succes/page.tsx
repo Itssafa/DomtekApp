@@ -6,7 +6,8 @@ import { Suspense } from 'react';
 
 function SuccesContent() {
   const params = useSearchParams();
-  const sessionId = params.get('session_id');
+  // `ref` : référence Konnect ou Stripe ; `session_id` : anciens liens Stripe.
+  const sessionId = params.get('ref') ?? params.get('session_id');
 
   return (
     <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
@@ -18,8 +19,8 @@ function SuccesContent() {
         </div>
         <h1 className="text-2xl font-bold text-gray-800 mb-3">Paiement confirmé !</h1>
         <p className="text-gray-500 text-sm mb-8 leading-relaxed">
-          Votre paiement a bien été reçu. Votre facture sera mise à jour sous quelques instants.
-          Un reçu vous sera envoyé par e-mail.
+          Votre paiement a bien été reçu. Votre facture apparaîtra comme réglée
+          dans votre espace client.
         </p>
         {sessionId && (
           <p className="text-xs text-gray-300 mb-6 font-mono break-all">
