@@ -117,6 +117,18 @@ class Prospect extends Model
         return $query->whereNull('client_id');
     }
 
+    // --- Accesseurs ---
+
+    /**
+     * « Mme Sarra Ben Ali ». Même forme que Client::nom_complet. L'accesseur
+     * manquait depuis que l'ancienne table `clients` est devenue `prospects` :
+     * les visites (liste et calendrier) affichaient « — » à la place du nom.
+     */
+    public function getNomCompletAttribute(): string
+    {
+        return trim(($this->civilite ? $this->civilite . ' ' : '') . $this->prenom . ' ' . $this->nom);
+    }
+
     // --- Relations ---
 
     public function organisation(): BelongsTo

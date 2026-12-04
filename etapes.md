@@ -996,6 +996,11 @@ Annonce::where('statut', Annonce::STATUT_PLANIFIEE)
 - [x] Nouveau point d'API `GET /api/org/dashboard` (`DashboardController`) : une requête au lieu de six. Corrige au passage l'accueil de l'employé, dont les chiffres ne s'affichaient pas (l'ancien écran lisait les factures et les employés, interdits à ce rôle, et un seul refus annulait tout)
 - [x] Menu latéral : rubriques Patrimoine, Gestion locative, Clientèle, Agence ; nom et initiale de l'agence en tête ; utilisateur avec initiales et bouton de déconnexion en pied
 
+### A52 — Nom du prospect absent des visites ✅ CORRIGÉ
+
+- [x] La liste des visites et le calendrier affichaient « — » à la place du prospect : le modèle `Prospect` n'avait pas d'accesseur `nom_complet` (perdu quand la table `clients` est devenue `prospects`), l'API renvoyait donc `null`
+- [x] Accesseur `getNomCompletAttribute()` ajouté à `Prospect` (civilité, prénom, nom, comme `Client`) ; corrige aussi le nom d'un locataire prospect dans les états des lieux
+
 ---
 
 ## Récapitulatif de l'avancement
