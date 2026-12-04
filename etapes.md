@@ -988,6 +988,14 @@ Annonce::where('statut', Annonce::STATUT_PLANIFIEE)
 - [x] Vérifié : parcours complet simulé (300 DT → 300 000 millimes, retour non payé, référence inconnue, retour payé, lien après paiement) et appel réel au sandbox Konnect (401 « Invalid Api Key » attendu sans clé)
 - [ ] Renseigner `KONNECT_API_KEY` et `KONNECT_WALLET_ID` (compte sandbox), puis `PAIEMENT_PASSERELLE=konnect`
 
+### A51 — Nouvelle page d'accueil et nouveau menu (gérant et employé) ✅ TERMINÉ
+
+- [x] Abandon du style « généré » : tuiles d'icônes en dégradés multicolores, bannière « Bonjour » à bulles décoratives et slogan, boutons d'action de couleurs différentes, cartes qui se soulèvent au survol
+- [x] Accueil organisé autour de ce qui demande une action : visites des 7 prochains jours, factures échues (nombre de jours de retard), tâches ouvertes (priorité, retard), baux finissant sous 60 jours, rapprochements prospect ↔ bien
+- [x] Bande de chiffres sobre (biens et disponibles, locations, contrats, prospects, annonces, reste à encaisser) ; palette neutre (stone) avec une seule couleur d'accent
+- [x] Nouveau point d'API `GET /api/org/dashboard` (`DashboardController`) : une requête au lieu de six. Corrige au passage l'accueil de l'employé, dont les chiffres ne s'affichaient pas (l'ancien écran lisait les factures et les employés, interdits à ce rôle, et un seul refus annulait tout)
+- [x] Menu latéral : rubriques Patrimoine, Gestion locative, Clientèle, Agence ; nom et initiale de l'agence en tête ; utilisateur avec initiales et bouton de déconnexion en pied
+
 ---
 
 ## Récapitulatif de l'avancement

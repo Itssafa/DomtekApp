@@ -530,7 +530,11 @@ Chaque organisation représente une agence immobilière. Elle dispose d'un espac
 - Mise à jour du profil : logo, description, coordonnées
 - Slug auto-généré à partir du nom (ex: "Immo Plus" → `immo-plus`)
 - Activation/désactivation par l'admin
-- Tableau de bord avec métriques clés (nombre de biens, contrats actifs, prospects)
+- Page d'accueil (A51), une seule requête `GET /api/org/dashboard` :
+  - une bande de chiffres : biens (dont disponibles), locations en cours, contrats actifs, prospects, annonces en ligne et, pour le gérant, le reste à encaisser
+  - ce qui demande une action : visites des 7 prochains jours, factures échues (gérant), tâches ouvertes, baux qui se terminent dans les 60 jours, rapprochements prospect ↔ bien proposés par l'IA
+  - l'employé voit ses visites et ses tâches, sans les factures ni l'effectif
+- Menu latéral regroupé en Patrimoine, Gestion locative, Clientèle et Agence ; l'agence est nommée en tête du menu
 
 ### Interface Admin
 - Liste de toutes les organisations avec statut

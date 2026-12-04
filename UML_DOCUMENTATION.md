@@ -993,6 +993,7 @@ Acteurs : Organisation/Employé, Frontend, API, DB
 ### Gestion Organisation (rôle: organisation, employé)
 | Méthode | URL | Description |
 |---------|-----|-------------|
+| GET | /api/org/dashboard | Résumé de l'accueil (A51) : `compteurs` (biens, disponibles, annonces publiées, locations actives, contrats actifs, prospects ; pour le gérant seulement : employés, factures impayées, montant impayé), `visites` planifiées des 7 prochains jours (l'employé : les siennes), `taches` ouvertes, `baux` actifs finissant sous 60 jours ; gérant seulement : `factures_en_retard` |
 | GET | /api/org/biens | Liste des biens |
 | POST | /api/org/biens | Créer un bien |
 | GET/PUT/DELETE | /api/org/biens/{id} | CRUD bien |
@@ -1220,7 +1221,7 @@ Un champ est marqué « touché » à la sortie du focus, à l'envoi du formulai
 │           ├── annonces
 │           └── comptes
 │
-└── /{slug}                (Tableau de bord Organisation/Employé)
+└── /{slug}                (Accueil Organisation/Employé : chiffres, visites, factures échues, tâches, fins de bail, rapprochements — A51)
     ├── /biens             (+ /nouveau + /{id} + /{id}/modifier)
     ├── /annonces          (+ /nouvelle + /{id} + /{id}/modifier)
     ├── /contrats          (+ /nouveau + /{id})

@@ -20,6 +20,7 @@ use App\Http\Controllers\Api\Organisation\LocationController;
 use App\Http\Controllers\Api\Organisation\NotificationController;
 use App\Http\Controllers\Api\Organisation\StatistiqueController;
 use App\Http\Controllers\Api\Organisation\TacheController;
+use App\Http\Controllers\Api\Organisation\DashboardController;
 use App\Http\Controllers\Api\Organisation\DashboardSuggestionsController;
 use App\Http\Controllers\Api\Organisation\GenerateDescriptionController;
 use App\Http\Controllers\Api\Organisation\ProspectSuggestionsController;
@@ -174,7 +175,8 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::delete('clients/{client}',   [ClientController::class, 'destroy']);
         Route::post('clients/{client}/renvoyer-acces', [ClientController::class, 'renvoyerAcces']);
 
-        // Dashboard IA
+        // Tableau de bord : résumé (A51) et suggestions IA
+        Route::get('dashboard', DashboardController::class);
         Route::get('dashboard/suggestions', DashboardSuggestionsController::class);
 
         // Prospects
